@@ -1,6 +1,7 @@
 import csv
 import os
 import math
+import sys
 from datetime import datetime
 from collections import Counter
 
@@ -19,12 +20,8 @@ def load_csv(filepath):
 
 
 def detect_column_types(headers, rows):
-    """
-    Tries to figure out whether each column is numeric or text.
-    Just attempts to convert a sample of values and sees what sticks.
-    """
     types = {}
-    sample = rows[:50]  # check first 50 rows
+    sample = rows[:50]
 
     for col in headers:
         numeric_count = 0
@@ -37,7 +34,6 @@ def detect_column_types(headers, rows):
                 numeric_count += 1
             except ValueError:
                 pass
-        # if more than 80% of sampled values are numeric, treat as numeric
         types[col] = "numeric" if numeric_count / max(len(sample), 1) > 0.8 else "text"
 
     return types
@@ -58,12 +54,8 @@ def numeric_stats(values):
     n = len(nums)
     total = sum(nums)
     mean = total / n
-
-    # median
     mid = n // 2
     median = nums[mid] if n % 2 != 0 else (nums[mid - 1] + nums[mid]) / 2
-
-    # standard deviation
     variance = sum((x - mean) ** 2 for x in nums) / n
     std_dev = math.sqrt(variance)
 
@@ -82,10 +74,10 @@ def text_stats(values):
     non_empty = [v.strip() for v in values if v.strip()]
     counts = Counter(non_empty)
     return {
-        "count":    len(non_empty),
-        "unique":   len(counts),
-        "top":      counts.most_common(5),
-        "empty":    len(values) - len(non_empty),
+        "count":  len(non_empty),
+        "unique": len(counts),
+        "top":    counts.most_common(5),
+        "empty":  len(values) - len(non_empty),
     }
 
 
@@ -114,11 +106,10 @@ def build_report(filepath, headers, rows, col_types, results):
     numeric_cols = [c for c in headers if col_types[c] == "numeric"]
     text_cols    = [c for c in headers if col_types[c] == "text"]
 
-    lines.append(f"Numeric columns  : {', '.join(numeric_cols) if numeric_cols else 'none'}")
-    lines.append(f"Text columns     : {', '.join(text_cols) if text_cols else 'none'}")
+    lines.append(f"Numeric columns : {', '.join(numeric_cols) if numeric_cols else 'none'}")
+    lines.append(f"Text columns    : {', '.join(text_cols) if text_cols else 'none'}")
     lines.append("")
 
-    # numeric summaries
     if numeric_cols:
         lines.append("Numeric Column Statistics")
         lines.append("-" * 40)
@@ -137,7 +128,6 @@ def build_report(filepath, headers, rows, col_types, results):
             lines.append(f"  sum    : {s['sum']}")
         lines.append("")
 
-    # text summaries
     if text_cols:
         lines.append("Text Column Summaries")
         lines.append("-" * 40)
@@ -154,6 +144,164 @@ def build_report(filepath, headers, rows, col_types, results):
         lines.append("")
 
     return "\n".join(lines)
+
+
+# --- query commands ---
+
+def cmd_filter(rows, headers, arg):
+    # usage: filter column=value
+    if "=" not in arg:
+        print("Usage: filter column=value")
+        return
+    col, val = arg.split("=", 1)
+    col = col.strip()
+    val = val.strip().lower()
+
+    if col not in headers:
+        print(f"Column '{col}' not found. Available: {', '.join(headers)}")
+        return
+
+    matches = [r for r in rows if r[col].strip().lower() == val]
+    print(f"\nRows where {col} = '{val}': {len(matches)} found\n")
+    if matches:
+        # print header
+        print("  " + "  ".join(f"{h:<18}" for h in headers))
+        print("  " + "-" * (20 * len(headers)))
+        for r in matches[:20]:
+            print("  " + "  ".join(f"{r[h]:<18}" for h in headers))
+        if len(matches) > 20:
+            print(f"\n  ... {len(matches) - 20} more rows not shown")
+
+
+def cmd_avg(rows, headers, col):
+    col = col.strip()
+    if col not in headers:
+        print(f"Column '{col}' not found. Available: {', '.join(headers)}")
+        return
+    values = [row[col] for row in rows]
+    s = numeric_stats(values)
+    if not s:
+        print(f"'{col}' doesn't appear to be a numeric column.")
+        return
+    print(f"\nAverage of '{col}': {s['mean']}")
+    print(f"  min    : {s['min']}")
+    print(f"  max    : {s['max']}")
+    print(f"  median : {s['median']}")
+    print(f"  count  : {s['count']}")
+
+
+def cmd_top(rows, headers, arg):
+    # usage: top column  or  top column 10
+    parts = arg.strip().split()
+    col = parts[0]
+    n   = int(parts[1]) if len(parts) > 1 else 5
+
+    if col not in headers:
+        print(f"Column '{col}' not found. Available: {', '.join(headers)}")
+        return
+
+    values = [row[col].strip() for row in rows if row[col].strip()]
+    counts = Counter(values)
+    print(f"\nTop {n} values in '{col}':")
+    for val, count in counts.most_common(n):
+        pct = round(count / len(rows) * 100, 1)
+        print(f"  {val:<30} {count}x  ({pct}%)")
+
+
+def cmd_sum(rows, headers, col):
+    col = col.strip()
+    if col not in headers:
+        print(f"Column '{col}' not found. Available: {', '.join(headers)}")
+        return
+    values = [row[col] for row in rows]
+    s = numeric_stats(values)
+    if not s:
+        print(f"'{col}' doesn't appear to be a numeric column.")
+        return
+    print(f"\nSum of '{col}': {s['sum']}")
+    print(f"  across {s['count']} rows")
+
+
+def cmd_unique(rows, headers, col):
+    col = col.strip()
+    if col not in headers:
+        print(f"Column '{col}' not found. Available: {', '.join(headers)}")
+        return
+    values = set(row[col].strip() for row in rows if row[col].strip())
+    print(f"\nUnique values in '{col}' ({len(values)} total):")
+    for v in sorted(values):
+        print(f"  {v}")
+
+
+def cmd_count(rows, headers, arg):
+    # count rows matching a condition: count column=value
+    if "=" not in arg:
+        print(f"Total rows: {len(rows)}")
+        return
+    col, val = arg.split("=", 1)
+    col = col.strip()
+    val = val.strip().lower()
+    if col not in headers:
+        print(f"Column '{col}' not found.")
+        return
+    count = sum(1 for r in rows if r[col].strip().lower() == val)
+    print(f"\nRows where {col} = '{val}': {count} out of {len(rows)}")
+
+
+def interactive_mode(filepath, headers, rows):
+    print(f"\nLoaded '{os.path.basename(filepath)}' — {len(rows)} rows, {len(headers)} columns")
+    print(f"Columns: {', '.join(headers)}")
+    print("\nAvailable commands:")
+    print("  filter column=value    — show rows matching a value")
+    print("  avg column             — average of a numeric column")
+    print("  sum column             — sum of a numeric column")
+    print("  top column [n]         — top N most frequent values")
+    print("  unique column          — list all unique values")
+    print("  count [column=value]   — count rows or matching rows")
+    print("  report                 — run full analysis and save report")
+    print("  columns                — list all column names")
+    print("  q                      — quit")
+
+    while True:
+        try:
+            cmd = input("\n> ").strip()
+        except (KeyboardInterrupt, EOFError):
+            break
+
+        if not cmd:
+            continue
+
+        if cmd.lower() in ("q", "quit", "exit"):
+            break
+
+        parts = cmd.split(" ", 1)
+        command = parts[0].lower()
+        arg     = parts[1].strip() if len(parts) > 1 else ""
+
+        if command == "filter":
+            cmd_filter(rows, headers, arg)
+        elif command == "avg":
+            cmd_avg(rows, headers, arg)
+        elif command == "sum":
+            cmd_sum(rows, headers, arg)
+        elif command == "top":
+            cmd_top(rows, headers, arg)
+        elif command == "unique":
+            cmd_unique(rows, headers, arg)
+        elif command == "count":
+            cmd_count(rows, headers, arg)
+        elif command == "columns":
+            print("\nColumns: " + ", ".join(headers))
+        elif command == "report":
+            col_types = detect_column_types(headers, rows)
+            results   = analyse(headers, rows, col_types)
+            report    = build_report(filepath, headers, rows, col_types, results)
+            print(report)
+            with open(REPORT_FILE, "w", encoding="utf-8") as f:
+                f.write(report)
+            print(f"Report saved to {REPORT_FILE}")
+        else:
+            print(f"Unknown command '{command}'. Type 'q' to quit.")
 
 
 def generate_sample_csv(filepath):
@@ -175,12 +323,10 @@ def generate_sample_csv(filepath):
         ["E014", "Noah Eze",        "HR",           "53000", "2", "3.6"],
         ["E015", "Olivia Scott",    "Marketing",    "65000", "4", "4.0"],
     ]
-
     with open(filepath, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(headers)
         writer.writerows(data)
-
     print(f"Sample CSV created: '{filepath}'\n")
 
 
@@ -200,19 +346,8 @@ def main():
             print(f"File not found: {filepath}")
             return
 
-    print(f"\nLoading {filepath}...")
     headers, rows = load_csv(filepath)
-    print(f"Loaded {len(rows)} rows, {len(headers)} columns\n")
-
-    col_types = detect_column_types(headers, rows)
-    results   = analyse(headers, rows, col_types)
-    report    = build_report(filepath, headers, rows, col_types, results)
-
-    print(report)
-
-    with open(REPORT_FILE, "w", encoding="utf-8") as f:
-        f.write(report)
-    print(f"Report saved to {REPORT_FILE}")
+    interactive_mode(filepath, headers, rows)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,21 @@
+order_id,customer_name,country,product,category,quantity,unit_price,total_price,status,order_date
+1001,Alice Johnson,United Kingdom,Laptop,Electronics,1,850.00,850.00,Delivered,2026-01-05
+1002,Bob Mensah,Ghana,Office Chair,Furniture,2,120.00,240.00,Delivered,2026-01-07
+1003,Carol Davies,Canada,Wireless Mouse,Electronics,3,25.00,75.00,Delivered,2026-01-08
+1004,David Okafor,Nigeria,Standing Desk,Furniture,1,430.00,430.00,Pending,2026-01-10
+1005,Eva Martinez,United States,Monitor,Electronics,2,310.00,620.00,Delivered,2026-01-11
+1006,Frank Osei,Ghana,Keyboard,Electronics,4,45.00,180.00,Shipped,2026-01-12
+1007,Grace Kim,South Korea,Laptop,Electronics,1,920.00,920.00,Delivered,2026-01-14
+1008,Henry Adeyemi,Nigeria,Office Chair,Furniture,3,120.00,360.00,Cancelled,2026-01-15
+1009,Irene Okonkwo,United Kingdom,Webcam,Electronics,2,65.00,130.00,Delivered,2026-01-17
+1010,James Thornton,Australia,Standing Desk,Furniture,1,430.00,430.00,Delivered,2026-01-18
+1011,Kate Williams,United States,Monitor,Electronics,1,310.00,310.00,Pending,2026-01-20
+1012,Liam Nwosu,Nigeria,Laptop,Electronics,1,870.00,870.00,Shipped,2026-01-21
+1013,Mia Chen,China,Wireless Mouse,Electronics,5,25.00,125.00,Delivered,2026-01-22
+1014,Noah Eze,Nigeria,Keyboard,Electronics,2,45.00,90.00,Delivered,2026-01-23
+1015,Olivia Scott,Canada,Office Chair,Furniture,1,120.00,120.00,Delivered,2026-01-25
+1016,Paul Adesanya,Nigeria,Webcam,Electronics,3,65.00,195.00,Pending,2026-01-26
+1017,Queen Asante,Ghana,Laptop,Electronics,1,850.00,850.00,Delivered,2026-01-27
+1018,Robert Mensah,Ghana,Standing Desk,Furniture,2,430.00,860.00,Shipped,2026-01-28
+1019,Sarah Obi,Nigeria,Monitor,Electronics,1,310.00,310.00,Delivered,2026-01-29
+1020,Tom Hargreaves,United Kingdom,Wireless Mouse,Electronics,4,25.00,100.00,Delivered,2026-01-30
