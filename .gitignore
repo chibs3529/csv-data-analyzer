@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+.vscode/
+analysis_report.txt
+sample_data.csv
